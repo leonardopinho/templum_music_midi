@@ -1,6 +1,6 @@
 # templum_music_midi
 
-Polyphonic note playback for [`templum_music`](https://github.com/leonardopinho/tenplum_music) on **Android, iOS,
+Polyphonic note playback for [`templum_music`](https://pub.dev/packages/templum_music) on **Android, iOS,
 macOS, Windows, Linux and Web**, built on
 [`flutter_soloud`](https://pub.dev/packages/flutter_soloud).
 
@@ -8,8 +8,7 @@ macOS, Windows, Linux and Web**, built on
 
 ```yaml
 dependencies:
-  templum_music:
-    git: https://github.com/leonardopinho/tenplum_music.git
+  templum_music: ^0.3.0
   templum_music_midi:
     git: https://github.com/leonardopinho/templum_music_midi.git
 ```
