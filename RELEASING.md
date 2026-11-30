@@ -5,9 +5,16 @@ pushed (`.github/workflows/publish.yml`). `tool/release.dart` prepares
 everything in one step:
 
 ```bash
-dart run tool/release.dart patch --dry-run   # preview version + CHANGELOG entry
-dart run tool/release.dart patch --push      # or: minor | major | 1.2.3
+make release-dry               # preview version + CHANGELOG entry
+make release-patch             # 0.3.0 -> 0.3.1, publish
+make release-minor             # 0.3.0 -> 0.4.0, publish
+make release-major             # 0.3.0 -> 1.0.0, publish
+make release VERSION=1.2.3     # specific version, publish
 ```
+
+The targets call `dart run tool/release.dart <patch|minor|major|X.Y.Z> --push`
+(use the script directly for the other options). `make help` lists every
+target, including `make check` (analyze + test).
 
 It:
 
