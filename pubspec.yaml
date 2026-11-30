@@ -1,0 +1,24 @@
+name: templum_music_midi
+description: "Polyphonic, cross-platform note playback for templum_music (Android, iOS, macOS, Windows, Linux, Web), powered by flutter_soloud."
+version: 0.1.0
+homepage: https://github.com/leonardopinho/templum_music_midi
+repository: https://github.com/leonardopinho/templum_music_midi
+publish_to: none # depends on templum_music via git until it is on pub.dev
+
+environment:
+  sdk: ^3.11.0
+  flutter: ">=3.41.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_soloud: ^5.4.2
+  templum_music:
+    git:
+      url: https://github.com/leonardopinho/tenplum_music.git
+      ref: main
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
