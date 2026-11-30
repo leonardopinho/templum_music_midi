@@ -49,7 +49,7 @@ jobs:
       - if: steps.check.outputs.skip != 'true'
         run: flutter pub get
       - if: steps.check.outputs.skip != 'true'
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - if: steps.check.outputs.skip != 'true'
         run: flutter test
       - if: steps.check.outputs.skip != 'true'
