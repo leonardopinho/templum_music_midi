@@ -48,28 +48,49 @@ class SoloudNoteOutput extends NoteOutput {
   final Duration release;
 
   final SoLoud _soloud = SoLoud.instance;
+
+  // SoLoud is a process-wide singleton shared by every output (e.g. one per
+  // screen). Reference-count it so disposing one output never shuts the
+  // engine down under another.
+  static int _engineUsers = 0;
+  static bool _engineStartedByUs = false;
+  bool _registered = false;
   final Map<int, AudioSource> _sources = {};
   final Map<int, Future<AudioSource>> _loading = {};
   final Map<int, List<SoundHandle>> _voices = {};
   final Set<int> _held = {};
   Future<void>? _init;
-  bool _ownsEngine = false;
   bool _disposed = false;
 
   @override
   Future<void> init() => _init ??= _doInit();
 
   Future<void> _doInit() async {
+    if (!_registered) {
+      _registered = true;
+      _engineUsers++;
+    }
     if (!_soloud.isInitialized) {
       await _soloud.init();
-      _ownsEngine = true;
+      _engineStartedByUs = true;
     }
+  }
+
+  /// Re-initializes if the engine was shut down elsewhere (sources loaded
+  /// into a previous engine instance are no longer valid).
+  Future<void> _ensureEngine() async {
+    if (_soloud.isInitialized) return init();
+    _sources.clear();
+    _loading.clear();
+    _voices.clear();
+    _init = null;
+    await init();
   }
 
   /// Renders/loads every key in [midiNotes] ahead of time.
   @override
   Future<void> prepare(Iterable<int> midiNotes) async {
-    await init();
+    await _ensureEngine();
     for (final m in midiNotes.toSet()) {
       await _sourceFor(_sourceKey(m));
     }
@@ -77,7 +98,14 @@ class SoloudNoteOutput extends NoteOutput {
 
   @override
   void noteOn(int midi, {int velocity = 90}) {
-    if (_disposed || !_soloud.isInitialized) return;
+    if (_disposed) return;
+    if (!_soloud.isInitialized) {
+      _held.add(midi);
+      _ensureEngine().then((_) {
+        if (_held.contains(midi) && !_disposed) noteOn(midi, velocity: velocity);
+      });
+      return;
+    }
     _held.add(midi);
     final key = _sourceKey(midi);
     final source = _sources[key];
@@ -110,18 +138,28 @@ class SoloudNoteOutput extends NoteOutput {
     _held.clear();
   }
 
-  /// Releases all sounds. Shuts the audio engine down only if this output
-  /// started it.
+  /// Releases this output's sounds. The shared audio engine is shut down
+  /// only when the last output that uses it is disposed, and only if one of
+  /// them started it.
   @override
   Future<void> dispose() async {
+    if (_disposed) return;
     allNotesOff();
     _disposed = true;
+    if (_registered) {
+      _registered = false;
+      _engineUsers--;
+    }
     if (!_soloud.isInitialized) return;
     for (final s in _sources.values) {
       await _soloud.disposeSource(s);
     }
     _sources.clear();
-    if (_ownsEngine) _soloud.deinit();
+    if (_engineUsers <= 0 && _engineStartedByUs) {
+      _engineUsers = 0;
+      _engineStartedByUs = false;
+      _soloud.deinit();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -151,7 +189,7 @@ class SoloudNoteOutput extends NoteOutput {
     final ready = _sources[key];
     if (ready != null) return Future.value(ready);
     return _loading.putIfAbsent(key, () async {
-      await init();
+      await _ensureEngine();
       final bytes = samples.isEmpty
           ? synth.renderWav(key)
           : samples.firstWhere((s) => s.rootMidi == key).bytes;
