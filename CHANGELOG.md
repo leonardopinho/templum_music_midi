@@ -1,5 +1,9 @@
 ## 0.1.0
 
-* First version: `SoloudNoteOutput` (polyphonic `NoteOutput` on all Flutter
-  platforms via `flutter_soloud`), `ToneSynth` (asset-free piano-like tone) and
-  sampled-instrument mode (`SoloudNoteOutput.sampled`).
+* First release.
+* `SoloudNoteOutput`: polyphonic `NoteOutput` for `templum_music`'s
+  `ScorePlayer` on every Flutter platform, via `flutter_soloud`. The SoLoud
+  engine is shared (reference-counted) between outputs.
+* `ToneSynth`: asset-free, piano-like additive synth rendered to WAV.
+* Sampled-instrument mode (`SoloudNoteOutput.sampled`) re-pitching your own
+  recordings.
